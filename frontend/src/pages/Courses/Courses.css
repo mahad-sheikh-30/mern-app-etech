@@ -3,17 +3,20 @@
   padding: 20px 110px;
   position: relative;
 }
+
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   position: relative;
-  padding: 10px;
+  padding: 12px;
 }
+
 #title {
   text-align: center;
 }
+
 .search-bar {
   display: flex;
   background: transparent;
@@ -22,19 +25,23 @@
   align-items: center;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.1);
 }
+
 .search-bar:focus-within {
   background: whitesmoke;
 }
+
 .search-bar img {
   width: 25px;
   height: 25px;
 }
+
 .search-bar input {
   background: transparent;
   border: none;
   outline: none;
   padding: 6px;
 }
+
 .filter-btn {
   padding: 0.5rem 0.5rem;
   background: transparent;
@@ -45,6 +52,7 @@
   cursor: pointer;
   transition: 0.3s;
 }
+
 .filter-btn:hover {
   background-color: whitesmoke;
 }
@@ -58,6 +66,7 @@
   margin: 4px 0;
   border-radius: 18px;
 }
+
 .filter-opt {
   padding: 10px;
   border: 1px solid black;
@@ -75,9 +84,11 @@
   padding: 8px 5px;
   cursor: pointer;
 }
+
 .filter-opt hr {
   margin: 0;
 }
+
 .filter-opt p:hover {
   background-color: rgba(245, 245, 245, 0.8);
   color: var(--primary);
@@ -98,6 +109,7 @@
   color: black;
   margin-bottom: 30px;
 }
+
 .popular-cards {
   margin-top: 0;
   display: flex;
@@ -110,6 +122,7 @@
   .courses-page {
     padding: 30px 10px;
   }
+
   .popular-cards {
     gap: 15px;
     justify-content: center;
