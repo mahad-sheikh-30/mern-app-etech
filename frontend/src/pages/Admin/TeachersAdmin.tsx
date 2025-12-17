@@ -1,0 +1,238 @@
+import React, { useEffect, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import "./AdminForms.css";
+import {
+  getAllTeachers,
+  createTeacher,
+  updateTeacher,
+  deleteTeacher,
+} from "../../api/teacherApi";
+import toast from "react-hot-toast";
+import AppDataTable from "../../components/AppDataTable/AppDataTable";
+import LoadingSpinner from "../../components/LoadingSpinner/LoadingSpinner";
+
+const teacherColumns = [
+  { name: "Name", selector: (row: any) => row.name, sortable: true },
+  { name: "Role", selector: (row: any) => row.role, sortable: true },
+  { name: "Rating", selector: (row: any) => row.rating, sortable: true },
+];
+
+const TeachersAdmin: React.FC = () => {
+  const [formData, setFormData] = useState({
+    _id: "",
+    name: "",
+    role: "",
+    rating: 0,
+    image: null as File | null,
+  });
+
+  // useEffect(() => {
+  //   loadTeachers();
+  // }, []);
+
+  // const loadTeachers = async () => {
+  //   try {
+  //     const data = await getAllTeachers();
+  //     setTeachers(data);
+  //     setLoading(false);
+  //   } catch (err) {
+  //     console.error("Error fetching teachers:", err);
+  //   }
+  // };
+  // const [teachers, setTeachers] = useState<any[]>([]);
+  // const [loading, setLoading] = useState(true);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSubmitting, setisSubmitting] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
+
+  const { data: teachers = [], isLoading: teachersLoading } = useQuery({
+    queryKey: ["teachers"],
+    queryFn: getAllTeachers,
+  });
+  const loading = teachersLoading;
+  console.log("Teachers", teachers);
+
+  const createMutation = useMutation({
+    mutationFn: (form: FormData) => createTeacher(form),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teachers"] });
+      toast.success("Teacher added!");
+    },
+    onError: () => toast.error("Failed to add teacher!"),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, form }: { id: string; form: FormData }) =>
+      updateTeacher(id, form),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teachers"] });
+      toast.success("Teacher updated!");
+    },
+    onError: () => toast.error("Failed to update teacher!"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteTeacher(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teachers"] });
+      toast.success("Teacher deleted!");
+    },
+    onError: () => toast.error("Delete failed"),
+  });
+
+  const handleEdit = (teacher: any) => {
+    setFormData(teacher);
+    setImagePreview(teacher.image || null);
+    setIsEditing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this teacher?"))
+      return;
+    try {
+      await deleteMutation.mutateAsync(id);
+    } catch (err) {
+      console.error("Error deleting teacher:", err);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setisSubmitting(true);
+    try {
+      const fileData = new FormData();
+      fileData.append("name", formData.name);
+      fileData.append("role", formData.role);
+      fileData.append("rating", String(formData.rating));
+      if (formData.image) {
+        fileData.append("image", formData.image);
+      }
+
+      if (isEditing) {
+        await updateMutation.mutateAsync({ id: formData._id, form: fileData });
+      } else {
+        await createMutation.mutateAsync(fileData);
+      }
+
+      setFormData({
+        _id: "",
+        image: null as File | null,
+        name: "",
+        role: "",
+        rating: 0,
+      });
+      setImagePreview(null);
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Error adding teacher:", err);
+    } finally {
+      setisSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <h1 className="main-h">Manage Teachers</h1>
+
+      <div className="list">
+        <h2>{isEditing ? "Update " : "Add "}Teacher</h2>
+        <hr />
+        <form className="form-container" onSubmit={handleSubmit}>
+          <div className="form-row">
+            <label>
+              Instructor Name
+              <input
+                type="text"
+                name="name"
+                placeholder="Instructor Name"
+                value={formData.name}
+                onChange={handleChange}
+              />
+            </label>
+
+            <label>
+              Role
+              <input
+                type="text"
+                name="role"
+                placeholder="Role"
+                value={formData.role}
+                onChange={handleChange}
+              />
+            </label>
+          </div>
+          <div className="form-row">
+            <label>
+              Rating
+              <input
+                type="number"
+                name="rating"
+                placeholder="Rating"
+                value={formData.rating || ""}
+                onChange={handleChange}
+                min="0"
+                max="5"
+                step="0.1"
+              />
+            </label>
+            <label>
+              Image
+              <input
+                type="file"
+                name="image"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  setFormData({
+                    ...formData,
+                    image: file,
+                  });
+                  if (file) {
+                    setImagePreview(URL.createObjectURL(file));
+                  }
+                }}
+              />
+            </label>
+
+            {imagePreview && (
+              <div className="preview">
+                <img src={imagePreview} alt="Preview" />
+              </div>
+            )}
+          </div>
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <LoadingSpinner />
+            ) : isEditing ? (
+              "Update Teacher"
+            ) : (
+              "Add Teacher"
+            )}
+          </button>
+        </form>
+      </div>
+
+      {deleteMutation.isPending && <LoadingSpinner />}
+
+      <AppDataTable
+        title="All Teachers"
+        data={teachers}
+        columns={teacherColumns}
+        isLoading={loading}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        actions
+      />
+    </>
+  );
+};
+
+export default TeachersAdmin;

@@ -1,0 +1,13 @@
+.admin-content {
+  margin-left: 220px;
+}
+.admin-page {
+  padding: 10px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .admin-content {
+    margin-left: 0;
+  }
+}
